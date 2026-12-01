@@ -27,18 +27,32 @@ function hull(points) {
   return lower.concat(upper)
 }
 
+// Only transform and opacity are animated so the whole materialize effect runs
+// on the compositor. The "overexposed" glow is a separate overlay whose
+// opacity fades out (animating filter: brightness() on the panel forced a
+// full re-render of its contents every frame).
 function materialize(dx, dy) {
-  const at = (transform, opacity, glow, offset) => ({ transform, opacity, filter: `brightness(${glow})`, ...(offset != null && { offset }) })
+  const at = (transform, opacity, offset) => ({ transform, opacity, ...(offset != null && { offset }) })
   return [
-    at(`translate(${dx}px, ${dy}px) scale(0.02, 0.02)`, 0, 3),
-    at(`translate(${dx * 0.15}px, ${dy * 0.15}px) scale(0.92, 0.012)`, 1, 3, 0.36),
-    at('translate(0px, 0px) scale(1, 1.035)', 0.85, 1.7, 0.66),
-    at('translate(0px, 0px) scale(1, 1)', 0.45, 1.3, 0.78),
-    at('translate(0px, 0px) scale(1, 1)', 1, 1.1, 0.86),
-    at('translate(0px, 0px) scale(1, 1)', 0.7, 1, 0.92),
-    at('translate(0px, 0px) scale(1, 1)', 1, 1),
+    at(`translate(${dx}px, ${dy}px) scale(0.02, 0.02)`, 0),
+    at(`translate(${dx * 0.15}px, ${dy * 0.15}px) scale(0.92, 0.012)`, 1, 0.36),
+    at('translate(0px, 0px) scale(1, 1.035)', 0.85, 0.66),
+    at('translate(0px, 0px) scale(1, 1)', 0.45, 0.78),
+    at('translate(0px, 0px) scale(1, 1)', 1, 0.86),
+    at('translate(0px, 0px) scale(1, 1)', 0.7, 0.92),
+    at('translate(0px, 0px) scale(1, 1)', 1),
   ]
 }
+
+const GLOW_IN = [
+  { opacity: 1 },
+  { opacity: 1, offset: 0.36 },
+  { opacity: 0.35, offset: 0.66 },
+  { opacity: 0.15, offset: 0.78 },
+  { opacity: 0.05, offset: 0.86 },
+  { opacity: 0, offset: 0.92 },
+  { opacity: 0 },
+]
 
 function KindIcon({ kind, className = 'h-4 w-4' }) {
   return (
@@ -59,6 +73,7 @@ export default function HoloDeck({ origin, onClose }) {
   const panelRef = useRef(null)
   const backdropRef = useRef(null)
   const beamRef = useRef(null)
+  const glowRef = useRef(null)
   const ringStageRef = useRef(null)
   const wrapRef = useRef(null)
   const animsRef = useRef([])
@@ -147,6 +162,7 @@ export default function HoloDeck({ origin, onClose }) {
       const open = panel.animate(materialize(dx, dy), { duration: 1100, easing: EASE_OUT })
       animsRef.current = [
         open,
+        glowRef.current.animate(GLOW_IN, { duration: 1100, easing: EASE_OUT }),
         backdropRef.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: EASE_OUT }),
         beamRef.current.animate(
           [
@@ -243,14 +259,18 @@ export default function HoloDeck({ origin, onClose }) {
     const dy = o.y - (rect.top + rect.height / 2)
     const collapse = panel.animate(
       [
-        { transform: transform === 'none' ? 'translate(0px, 0px) scale(1, 1)' : transform, opacity, filter: 'brightness(1)' },
-        { transform: 'translate(0px, 0px) scale(0.96, 0.012)', opacity: 1, filter: 'brightness(2.6)', offset: 0.45 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0.02, 0.02)`, opacity: 0, filter: 'brightness(3)' },
+        { transform: transform === 'none' ? 'translate(0px, 0px) scale(1, 1)' : transform, opacity },
+        { transform: 'translate(0px, 0px) scale(0.96, 0.012)', opacity: 1, offset: 0.45 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.02, 0.02)`, opacity: 0 },
       ],
       { duration: 650, easing: EASE_IN, fill: 'forwards' }
     )
     animsRef.current = [
       collapse,
+      glowRef.current.animate(
+        [{ opacity: 0 }, { opacity: 0.8, offset: 0.45 }, { opacity: 1 }],
+        { duration: 650, easing: EASE_IN, fill: 'forwards' }
+      ),
       beamRef.current.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }], { duration: 650, easing: EASE_IN, fill: 'forwards' }),
       backdropRef.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, delay: 150, easing: EASE_OUT, fill: 'forwards' }),
     ]
@@ -299,36 +319,32 @@ export default function HoloDeck({ origin, onClose }) {
         <div className="holo-backdrop-grid absolute inset-0" />
       </div>
 
-      <svg
-        className="pointer-events-none fixed inset-0 h-full w-full"
-        viewBox={`0 0 ${beam?.w ?? 1} ${beam?.h ?? 1}`}
-        preserveAspectRatio="none"
+      {/* The beam is an HTML layer so its grow/collapse animation is composited.
+          The static gradient cone, the animated dashed edges and the pulsing
+          flare are separate layers: animating one never repaints the others. */}
+      <div
+        ref={beamRef}
+        className="holo-beam pointer-events-none fixed inset-0"
+        style={{ transformOrigin: `${o.ox}px ${o.oy}px` }}
         aria-hidden="true"
       >
-        <defs>
-          <linearGradient id="holo-beam" gradientUnits="userSpaceOnUse" x1={o.ox} y1={o.oy} x2={beam?.cx ?? 0} y2={beam?.cy ?? 0}>
-            <stop offset="0" stopColor="#ffd0c8" stopOpacity="0.75" />
-            <stop offset="0.25" stopColor="#ff2b3a" stopOpacity="0.32" />
-            <stop offset="1" stopColor="#E50914" stopOpacity="0.05" />
-          </linearGradient>
-          <radialGradient id="holo-flare">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-            <stop offset="0.3" stopColor="#ff6b74" stopOpacity="0.6" />
-            <stop offset="1" stopColor="#E50914" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <g ref={beamRef} className="holo-beam" style={{ transformOrigin: `${o.ox}px ${o.oy}px`, transformBox: 'view-box' }}>
-          {beam && (
-            <>
-              {beam.points && <polygon points={beam.points} fill="url(#holo-beam)" />}
-              {beam.edges.map((p, i) => (
-                <line key={i} x1={beam.ox} y1={beam.oy} x2={p.x} y2={p.y} className="holo-beam-edge" />
-              ))}
-              <circle cx={beam.ox} cy={beam.oy} r="46" fill="url(#holo-flare)" className="holo-flare" />
-            </>
-          )}
-        </g>
-      </svg>
+        <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${beam?.w ?? 1} ${beam?.h ?? 1}`} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="holo-beam" gradientUnits="userSpaceOnUse" x1={o.ox} y1={o.oy} x2={beam?.cx ?? 0} y2={beam?.cy ?? 0}>
+              <stop offset="0" stopColor="#ffd0c8" stopOpacity="0.75" />
+              <stop offset="0.25" stopColor="#ff2b3a" stopOpacity="0.32" />
+              <stop offset="1" stopColor="#E50914" stopOpacity="0.05" />
+            </linearGradient>
+          </defs>
+          {beam?.points && <polygon points={beam.points} fill="url(#holo-beam)" />}
+        </svg>
+        <svg className="holo-edges absolute inset-0 h-full w-full" viewBox={`0 0 ${beam?.w ?? 1} ${beam?.h ?? 1}`} preserveAspectRatio="none">
+          {beam?.edges.map((p, i) => (
+            <line key={i} x1={beam.ox} y1={beam.oy} x2={p.x} y2={p.y} className="holo-beam-edge" />
+          ))}
+        </svg>
+        {beam && <span className="holo-flare-dot" style={{ left: beam.ox, top: beam.oy }} />}
+      </div>
 
       <div ref={wrapRef} className="relative grid min-h-full place-items-center" onClick={(e) => { if (e.target === e.currentTarget) dismiss() }}>
         <div ref={panelRef} className="holo-panel relative w-full max-w-5xl overflow-hidden rounded-2xl">
@@ -338,6 +354,7 @@ export default function HoloDeck({ origin, onClose }) {
           <span className="holo-corner bottom-3 right-3 border-b-2 border-r-2" aria-hidden="true" />
           <div className="holo-scanlines pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="holo-sweep pointer-events-none absolute inset-x-0 top-0 h-24" aria-hidden="true" />
+          <div ref={glowRef} className="holo-glow pointer-events-none absolute inset-0 z-20" aria-hidden="true" />
 
           <div className="relative p-5 sm:p-7">
             <div className="holo-rise flex items-start justify-between gap-4">

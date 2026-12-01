@@ -64,18 +64,21 @@
   border: 2px solid rgba(255, 59, 71, 0.85);
   border-top: 0;
   border-left: 0;
+  /* Own layer: the tail follows the robot via transform, which never
+     repaints the (expensive, glowing) bubble itself. */
+  will-change: transform;
 }
 
 .robot-bubble.is-above::after {
-  left: var(--tail);
+  left: 0;
   bottom: -9px;
-  transform: translateX(-50%) rotate(45deg);
+  transform: translateX(var(--tail)) translateX(-50%) rotate(45deg);
 }
 
 .robot-bubble.is-right::after {
-  top: var(--tail);
+  top: 0;
   left: -9px;
-  transform: translateY(-50%) rotate(135deg);
+  transform: translateY(var(--tail)) translateY(-50%) rotate(135deg);
 }
 
 .robot-bubble.is-static::after {
@@ -189,12 +192,6 @@
   animation: holo-beam-flow 0.9s linear infinite;
 }
 
-.holo-flare {
-  animation: holo-flare 1.6s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 .holo-panel {
   background:
     radial-gradient(ellipse at 50% 0%, rgba(229, 9, 20, 0.22), transparent 60%),
@@ -205,8 +202,6 @@
     inset 0 0 80px rgba(229, 9, 20, 0.12),
     0 0 60px rgba(229, 9, 20, 0.25),
     0 30px 120px rgba(0, 0, 0, 0.8);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   transform-origin: 50% 50%;
   animation: holo-flicker 7s steps(1) infinite 1.4s;
 }
@@ -486,8 +481,8 @@
 }
 
 @keyframes holo-rise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes holo-sweep {
@@ -512,6 +507,33 @@
 
 @keyframes holo-beam-flow {
   to { stroke-dashoffset: -32; }
+}
+
+/* Materialize glow: an opacity-only overlay instead of animating
+   filter: brightness() on the whole panel. */
+.holo-glow {
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 225, 220, 0.9), rgba(255, 70, 80, 0.55) 60%, rgba(229, 9, 20, 0.35));
+  mix-blend-mode: screen;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.holo-flare-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(255, 255, 255, 0.95), rgba(255, 107, 116, 0.6) 30%, rgba(229, 9, 20, 0));
+  pointer-events: none;
+  animation: holo-flare 1.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.holo-edges {
+  will-change: transform;
 }
 
 @keyframes holo-flare {

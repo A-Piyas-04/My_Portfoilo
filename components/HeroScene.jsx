@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { AdaptiveDpr } from '@react-three/drei'
 import * as THREE from 'three'
 
 const PARTICLES = 2200
 const DEPTH = 80
 const RINGS = 14
+const SPEED = 9
 
+// The particle tunnel moves on the GPU: every point keeps its start position
+// and the vertex shader offsets it by uTime, so no buffer is rewritten or
+// re-uploaded per frame.
 function Particles() {
   const ref = useRef()
   const { positions, colors } = useMemo(() => {
@@ -30,32 +33,44 @@ function Particles() {
     return { positions, colors }
   }, [])
 
-  useFrame((_, delta) => {
-    const arr = ref.current.geometry.attributes.position.array
-    const step = Math.min(delta, 0.05) * 9
-    for (let i = 2; i < arr.length; i += 3) {
-      arr[i] += step
-      if (arr[i] > 5) arr[i] -= DEPTH
+  const material = useMemo(() => {
+    const mat = new THREE.PointsMaterial({
+      size: 0.07,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      sizeAttenuation: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const uTime = { value: 0 }
+    mat.userData.uTime = uTime
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = uTime
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          transformed.z = mod(transformed.z + uTime * ${SPEED.toFixed(1)} + ${(DEPTH - 5).toFixed(1)}, ${DEPTH.toFixed(1)}) - ${(DEPTH - 5).toFixed(1)};`
+        )
     }
-    ref.current.geometry.attributes.position.needsUpdate = true
+    return mat
+  }, [])
+
+  useEffect(() => () => material.dispose(), [material])
+
+  useFrame((_, delta) => {
+    material.userData.uTime.value += Math.min(delta, 0.05)
     ref.current.rotation.z += delta * 0.03
   })
 
   return (
-    <points ref={ref}>
+    <points ref={ref} material={material} frustumCulled={false}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" count={PARTICLES} array={positions} itemSize={3} />
         <bufferAttribute attach="attributes-color" count={PARTICLES} array={colors} itemSize={3} />
       </bufferGeometry>
-      <pointsMaterial
-        size={0.07}
-        vertexColors
-        transparent
-        opacity={0.9}
-        sizeAttenuation
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-      />
     </points>
   )
 }
@@ -63,22 +78,25 @@ function Particles() {
 function Rings() {
   const group = useRef()
   const spacing = DEPTH / RINGS
+  const geometry = useMemo(() => new THREE.TorusGeometry(11, 0.025, 8, 120), [])
+  useEffect(() => () => geometry.dispose(), [geometry])
 
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.05) * 6
-    group.current.children.forEach((ring) => {
+    const rings = group.current.children
+    for (let i = 0; i < rings.length; i++) {
+      const ring = rings[i]
       ring.position.z += step
       if (ring.position.z > 5) ring.position.z -= DEPTH
       const t = THREE.MathUtils.clamp((ring.position.z + DEPTH) / DEPTH, 0, 1)
       ring.material.opacity = t * t * 0.55
-    })
+    }
   })
 
   return (
     <group ref={group}>
       {Array.from({ length: RINGS }).map((_, i) => (
-        <mesh key={i} position={[0, 0, -i * spacing]}>
-          <torusGeometry args={[11, 0.025, 8, 120]} />
+        <mesh key={i} geometry={geometry} position={[0, 0, -i * spacing]}>
           <meshBasicMaterial color="#E50914" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
         </mesh>
       ))}
@@ -87,16 +105,18 @@ function Rings() {
 }
 
 function CameraRig() {
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const { camera, pointer } = state
-    camera.position.x += (pointer.x * 1.8 - camera.position.x) * 0.04
-    camera.position.y += (pointer.y * 1.2 - camera.position.y) * 0.04
+    // Frame-rate independent easing (same feel as 0.04 per frame at 60 fps).
+    const k = 1 - Math.pow(0.96, Math.min(delta, 0.05) * 60)
+    camera.position.x += (pointer.x * 1.8 - camera.position.x) * k
+    camera.position.y += (pointer.y * 1.2 - camera.position.y) * k
     camera.lookAt(0, 0, -30)
   })
   return null
 }
 
-export default function HeroScene() {
+export default function HeroScene({ paused = false }) {
   const wrapRef = useRef(null)
   const [visible, setVisible] = useState(true)
 
@@ -109,10 +129,10 @@ export default function HeroScene() {
   return (
     <div ref={wrapRef} className="absolute inset-0">
       <Canvas
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={visible && !paused ? 'always' : 'never'}
         camera={{ position: [0, 0, 6], fov: 70 }}
         dpr={[1, 1.5]}
-        gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, alpha: true, powerPreference: 'high-performance', stencil: false }}
         eventSource={typeof document !== 'undefined' ? document.body : undefined}
         eventPrefix="client"
       >
@@ -120,7 +140,6 @@ export default function HeroScene() {
         <Particles />
         <Rings />
         <CameraRig />
-        <AdaptiveDpr pixelated />
       </Canvas>
     </div>
   )

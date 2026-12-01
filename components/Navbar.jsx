@@ -24,17 +24,37 @@ export default function Navbar() {
   const [profileOpen, setProfileOpen] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 40)
-      const current = [...navLinks].reverse().find((l) => {
-        const el = document.getElementById(l.id)
-        return el && el.getBoundingClientRect().top <= 140
-      })
-      if (current) setActive(current.id)
-    }
+    const onScroll = () => setScrolled(window.scrollY > 40)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // Active link: the section crossing a line 140px below the top of the
+  // viewport. An IntersectionObserver tracks it off the main thread instead
+  // of measuring every section on every scroll frame.
+  useEffect(() => {
+    let io
+    const observe = () => {
+      io?.disconnect()
+      const bottom = Math.max(0, window.innerHeight - 141)
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id)
+        },
+        { rootMargin: `-140px 0px -${bottom}px 0px` }
+      )
+      navLinks.forEach((l) => {
+        const el = document.getElementById(l.id)
+        if (el) io.observe(el)
+      })
+    }
+    observe()
+    window.addEventListener('resize', observe)
+    return () => {
+      window.removeEventListener('resize', observe)
+      io?.disconnect()
+    }
   }, [])
 
   const go = (id) => {
@@ -45,7 +65,7 @@ export default function Navbar() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
-        scrolled ? 'bg-netflix-black/95 backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.6)]' : 'bg-gradient-to-b from-black/80 to-transparent'
+        scrolled ? 'bg-netflix-black/95 shadow-[0_8px_30px_rgba(0,0,0,0.6)]' : 'bg-gradient-to-b from-black/80 to-transparent'
       }`}
     >
       <nav className="container-custom flex h-16 md:h-[72px] items-center justify-between gap-6">

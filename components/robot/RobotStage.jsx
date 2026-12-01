@@ -87,10 +87,19 @@ export default function RobotStage({ layout, onActivate, open }) {
     applyReduced()
     mq.addEventListener('change', applyReduced)
 
-    const measure = () => {
+    // The stage's page position is cached so scrolling never reads layout:
+    // its viewport rect is derived from the scroll offset instead.
+    const doc = { left: 0, top: 0 }
+    const locate = () => {
       const rect = stage.getBoundingClientRect()
+      doc.left = rect.left + window.scrollX
+      doc.top = rect.top + window.scrollY
       robot.stage.rect.left = rect.left
       robot.stage.rect.top = rect.top
+      return rect
+    }
+    const measure = () => {
+      const rect = locate()
       robot.stage.w = Math.round(rect.width)
       robot.stage.h = Math.round(rect.height)
       robot.stage.layout = layout
@@ -102,13 +111,21 @@ export default function RobotStage({ layout, onActivate, open }) {
     const ro = new ResizeObserver(measure)
     ro.observe(stage)
     const onScroll = () => {
-      const rect = stage.getBoundingClientRect()
-      robot.stage.rect.left = rect.left
-      robot.stage.rect.top = rect.top
+      robot.stage.rect.left = doc.left - window.scrollX
+      robot.stage.rect.top = doc.top - window.scrollY
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', measure)
-    const refresh = setInterval(onScroll, 1500)
+    // Catch layout shifts above the stage (fonts, images) now and then.
+    const refresh = setInterval(locate, 2000)
+
+    const bubble = bubbleRef.current
+    const bro = new ResizeObserver(([entry]) => {
+      const box = entry.borderBoxSize?.[0]
+      robot.bubbleSize.w = box ? box.inlineSize : bubble.offsetWidth
+      robot.bubbleSize.h = box ? box.blockSize : bubble.offsetHeight
+    })
+    if (bubble) bro.observe(bubble)
 
     const onMove = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return
@@ -125,6 +142,7 @@ export default function RobotStage({ layout, onActivate, open }) {
     return () => {
       mq.removeEventListener('change', applyReduced)
       ro.disconnect()
+      bro.disconnect()
       io.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', measure)

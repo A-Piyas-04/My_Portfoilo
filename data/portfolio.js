@@ -183,9 +183,26 @@ export const projectStatusLabels = {
   'in-development': 'In Development',
 }
 
-export const tryNowIds = [28, 27, 29, 3, 18, 25, 10]
+export const tryNowIds = [31, 28, 27, 29, 3, 18, 25, 10]
 
 export const projects = [
+  {
+    id: 31,
+    title: 'Athenyx Plugin',
+    featured: true,
+    genres: ['AI & Machine Learning', 'DevOps'],
+    category: 'AI Code Review Plugin',
+    description:
+      'An independent engineering review board inside the AI coding tool you already use. Type /athenyx and up to nine specialist lenses (architecture, security, data integrity, reliability, testing, UX, DevOps, algorithms, code quality) review your code; an Evidence Arbiter checks every quoted snippet against your files and drops what it cannot match. A small Node CLI picks the line ranges to read, so reviews stay cheap, and the result is one offline HTML report with fix options, a decision ledger and an advisory release verdict. No API keys or accounts; works in Claude Code, Codex, Cursor, Copilot, Gemini CLI, Antigravity and Windsurf.',
+    tech: ['Agent Skills', 'Node.js', 'JavaScript', 'Claude Code', 'HTML'],
+    githubUrl: 'https://github.com/A-Piyas-04/athenyx-plugin',
+    tryNow: {
+      kind: 'agent',
+      label: 'Install Plugin',
+      url: 'https://github.com/A-Piyas-04/athenyx-plugin#install',
+      note: 'npx skills add A-Piyas-04/athenyx-plugin · Node.js 18+, no API key',
+    },
+  },
   {
     id: 28,
     title: 'schema-guide',

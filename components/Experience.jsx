@@ -16,7 +16,10 @@ export default function Experience() {
       <div className="container-custom relative">
         <div className="reveal mb-12 flex flex-col gap-3">
           <p className="eyebrow flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-netflix-red animate-pulse-red" />
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-netflix-red opacity-75 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-netflix-red" />
+            </span>
             Episode 02 &nbsp;|&nbsp; Live
           </p>
           <h2 className="section-title">

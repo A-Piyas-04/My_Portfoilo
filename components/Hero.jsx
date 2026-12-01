@@ -87,8 +87,8 @@ export default function Hero() {
       gsap.timeline({ defaults: { ease: 'power4.out' } })
         .fromTo(
           contentRef.current.querySelectorAll('.hero-anim'),
-          { y: 50, opacity: 0, filter: 'blur(10px)' },
-          { y: 0, opacity: 1, filter: 'blur(0px)', duration: 1.1, stagger: 0.1 }
+          { y: 50, opacity: 0 },
+          { y: 0, opacity: 1, duration: 1.1, stagger: 0.1, force3D: true, clearProps: 'transform' }
         )
         .fromTo(
           card,
@@ -142,7 +142,7 @@ export default function Hero() {
   return (
     <section ref={sectionRef} id="home" className="relative min-h-screen overflow-hidden bg-netflix-black pt-20">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_40%,rgba(229,9,20,0.22),transparent_60%)]" />
-      {show3D && <HeroScene />}
+      {show3D && <HeroScene paused={!!holo} />}
 
       <div className="pointer-events-none absolute inset-x-0 top-[18%] select-none overflow-hidden opacity-[0.04] md:opacity-[0.07]">
         <div className="flex w-max animate-marquee whitespace-nowrap">
@@ -187,7 +187,7 @@ export default function Hero() {
             </div>
 
             {currentJob && (
-              <div className="hero-anim mt-5 inline-flex items-center gap-3 rounded-sm bg-white/5 py-2 pl-2 pr-4 backdrop-blur-sm border-l-4 border-netflix-red">
+              <div className="hero-anim mt-5 inline-flex items-center gap-3 rounded-sm bg-white/[0.08] py-2 pl-2 pr-4 border-l-4 border-netflix-red">
                 <span className="rounded-sm bg-netflix-red px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
                   New Episode
                 </span>
@@ -210,7 +210,10 @@ export default function Hero() {
 
           <div className="perspective-1000 mx-auto w-full max-w-[380px] xl:max-w-[340px]">
             <div ref={cardRef} className="preserve-3d relative aspect-[2/3] w-full will-change-transform">
-              <div className="absolute -inset-6 rounded-[2rem] bg-netflix-red/30 blur-3xl" />
+              <div
+                className="pointer-events-none absolute -inset-12 rounded-[3rem]"
+                style={{ background: 'radial-gradient(closest-side, rgba(229,9,20,0.32), rgba(229,9,20,0.12) 60%, transparent)' }}
+              />
               <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-[#3a0306] via-[#160102] to-black shadow-[0_40px_80px_rgba(0,0,0,0.9)]">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(229,9,20,0.55),transparent_60%)]" />
                 <span className="absolute left-1/2 top-[6%] -translate-x-1/2 select-none font-display text-[10rem] leading-none text-netflix-red/25">
@@ -230,7 +233,7 @@ export default function Hero() {
                   <span className="text-[8px] font-black tracking-wider">TOP</span>
                   <span className="font-display text-xl">10</span>
                 </div>
-                <span className="absolute right-3 top-3 rounded-sm bg-black/60 px-2 py-1 text-[10px] font-bold tracking-widest text-white/80 backdrop-blur">
+                <span className="absolute right-3 top-3 rounded-sm bg-black/70 px-2 py-1 text-[10px] font-bold tracking-widest text-white/80">
                   FEATURED DEV
                 </span>
 

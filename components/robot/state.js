@@ -26,6 +26,9 @@ export const robot = {
 
   // DOM nodes the frame loop moves directly.
   dom: { button: null, bubble: null },
+  // Bubble size, kept current by a ResizeObserver so the frame loop never
+  // has to read layout.
+  bubbleSize: { w: 0, h: 0 },
 
   invalidate: null,
   quietFocus: false, // set while the hologram hands focus back to the robot

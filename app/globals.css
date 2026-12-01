@@ -76,7 +76,7 @@ body.has-custom-cursor .holo-dialog :is(a, button) * {
   }
 
   .btn-netflix-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-gray-500/40 px-6 py-3 text-base font-bold text-white backdrop-blur-sm transition-all duration-200 hover:bg-gray-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-netflix-red;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-gray-500/40 px-6 py-3 text-base font-bold text-white transition-all duration-200 hover:bg-gray-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-netflix-red;
   }
 
   .btn-netflix-red {
@@ -107,14 +107,16 @@ body.has-custom-cursor .holo-dialog :is(a, button) * {
 }
 
 @layer utilities {
+  /* Static grain, exactly viewport-sized: it sits above everything (both
+     WebGL canvases included), so its area is composited on every frame. */
   .film-grain {
     pointer-events: none;
     position: fixed;
-    inset: -50%;
+    inset: 0;
     z-index: 60;
     opacity: 0.05;
+    contain: strict;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    animation: grain 8s steps(10) infinite;
   }
 
   .vignette {
@@ -142,7 +144,6 @@ body.has-custom-cursor .holo-dialog :is(a, button) * {
     scroll-behavior: auto !important;
   }
 
-  .film-grain,
   .animate-marquee,
   .animate-pulse-red {
     animation: none !important;

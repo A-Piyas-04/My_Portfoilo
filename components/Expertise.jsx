@@ -46,7 +46,10 @@ export default function Expertise() {
 
   return (
     <section ref={ref} id="expertise" className="section-padding relative bg-netflix-black">
-      <div className="pointer-events-none absolute right-0 top-1/3 h-[420px] w-[420px] rounded-full bg-netflix-red/10 blur-[140px]" />
+      <div
+        className="pointer-events-none absolute right-0 top-1/3 -mt-[140px] h-[700px] w-[560px]"
+        style={{ background: 'radial-gradient(350px circle at 350px 350px, rgba(229,9,20,0.09), rgba(229,9,20,0.04) 55%, transparent)' }}
+      />
 
       <div className="container-custom relative">
         <div className="reveal mb-14 grid gap-6 md:grid-cols-2 md:items-end">

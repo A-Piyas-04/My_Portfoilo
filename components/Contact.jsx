@@ -39,7 +39,7 @@ export default function Contact() {
         </p>
 
         <div className="reveal mx-auto mt-5 flex max-w-2xl flex-col gap-3 sm:flex-row">
-          <div className="flex flex-1 items-center rounded-md border border-white/30 bg-black/50 px-4 py-4 text-left backdrop-blur">
+          <div className="flex flex-1 items-center rounded-md border border-white/30 bg-black/60 px-4 py-4 text-left">
             <div className="min-w-0">
               <p className="text-[11px] text-white/50">Email address</p>
               <p className="truncate text-base text-white">{profile.email}</p>

@@ -366,7 +366,7 @@ export default function RobotModel() {
       lastReact: -10,
       swap: 0,
       bubbleShown: false,
-      bubbleSize: { w: 0, h: 0, at: -10 },
+      dom: { bw: '', bh: '', bt: '', ut: '', tail: '' },
       settledAt: -10,
       v1: new THREE.Vector3(),
       v2: new THREE.Vector3(),
@@ -636,13 +636,8 @@ export default function RobotModel() {
 
     // Bubble geometry (needed for pointing at it).
     const bubbleEl = robot.dom.bubble
-    if (bubbleEl && t - s.bubbleSize.at > 1.5) {
-      s.bubbleSize.w = bubbleEl.offsetWidth
-      s.bubbleSize.h = bubbleEl.offsetHeight
-      s.bubbleSize.at = t
-    }
-    const bw = s.bubbleSize.w
-    const bh = s.bubbleSize.h
+    const bw = robot.bubbleSize.w
+    const bh = robot.bubbleSize.h
     if (!s.bub.init) { s.bub.x = anchor[0]; s.bub.y = anchor[1]; s.bub.init = true }
     s.bub.x += (anchor[0] - s.bub.x) * (reduced ? 1 : 1 - Math.exp(-5 * dt))
     s.bub.y += (anchor[1] - s.bub.y) * (reduced ? 1 : 1 - Math.exp(-5 * dt))
@@ -824,20 +819,28 @@ export default function RobotModel() {
     robot.screen.size = SIZE
     robot.screen.ready = true
 
+    // DOM writes only happen when a value actually changes, so the browser
+    // does not redo style work for the button and bubble on every frame.
+    const cache = s.dom
     const btn = robot.dom.button
     if (btn) {
       const w = SIZE * 0.62
       const h = SIZE * 0.95
-      btn.style.width = `${w}px`
-      btn.style.height = `${h}px`
-      btn.style.transform = `translate3d(${(s.pos.x - w / 2).toFixed(1)}px, ${(s.pos.y - 0.32 * k - h / 2).toFixed(1)}px, 0)`
+      const bwS = `${w}px`
+      const bhS = `${h}px`
+      const btS = `translate3d(${(s.pos.x - w / 2).toFixed(1)}px, ${(s.pos.y - 0.32 * k - h / 2).toFixed(1)}px, 0)`
+      if (bwS !== cache.bw) { cache.bw = bwS; btn.style.width = bwS }
+      if (bhS !== cache.bh) { cache.bh = bhS; btn.style.height = bhS }
+      if (btS !== cache.bt) { cache.bt = btS; btn.style.transform = btS }
       if (btn.style.visibility !== 'visible') btn.style.visibility = 'visible'
     }
 
     if (bubbleEl) {
-      bubbleEl.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0)`
-      if (st.layout === 'column') bubbleEl.style.setProperty('--tail', `${clamp(s.pos.x - bx, 28, bw - 28).toFixed(1)}px`)
-      else bubbleEl.style.setProperty('--tail', `${clamp(faceY - by, 22, bh - 22).toFixed(1)}px`)
+      const utS = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0)`
+      if (utS !== cache.ut) { cache.ut = utS; bubbleEl.style.transform = utS }
+      const tail = st.layout === 'column' ? clamp(s.pos.x - bx, 28, bw - 28) : clamp(faceY - by, 22, bh - 22)
+      const tailS = `${Math.round(tail)}px`
+      if (tailS !== cache.tail) { cache.tail = tailS; bubbleEl.style.setProperty('--tail', tailS) }
       const show = introDone && (reduced || t - s.settledAt > 0.4) && !presenting && appear > 0.9
       if (show !== s.bubbleShown) {
         s.bubbleShown = show

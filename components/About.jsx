@@ -11,7 +11,10 @@ export default function About() {
 
   return (
     <section ref={ref} id="about" className="section-padding relative overflow-hidden bg-netflix-black">
-      <div className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-netflix-red/10 blur-[140px]" />
+      <div
+        className="pointer-events-none absolute -left-[300px] -top-[60px] h-[780px] w-[780px]"
+        style={{ background: 'radial-gradient(closest-side, rgba(229,9,20,0.09), rgba(229,9,20,0.04) 55%, transparent)' }}
+      />
 
       <div className="container-custom relative">
         <div className="reveal mb-14 flex flex-col gap-3">
